@@ -1,23 +1,32 @@
-# Gestor de Plantillas para WhatsApp (Laboratorio 15 - Módulo 4)
+# Gestor de Plantillas para WhatsApp — Proyecto Integrador (Módulo 4)
 
-Aplicación web interactiva desarrollada en JavaScript moderno (ES6+) y Tailwind CSS con **persistencia de datos en el navegador** mediante `localStorage` y serialización `JSON`.
+Aplicación web interactiva desarrollada en JavaScript moderno (ES6+) y Tailwind CSS para crear, editar, filtrar, ordenar y reutilizar plantillas de mensajes de WhatsApp con variables dinámicas (`{nombre}`), persistencia en `localStorage` y arquitectura modular ESM.
 
 ## 🚀 Enlace al Proyecto Desplegado
 [Ver Gestor de Plantillas en GitHub Pages](https://ericksalazarsanchez-byte.github.io/whatsapp-templates/)
 
 ---
 
-## 💾 Cómo se Guarda y Carga el Estado (`js/persistence.js`)
+## 🏗️ Arquitectura Modular (ESM)
+El código está dividido en módulos independientes mediante `export` / `import` y `<script type="module">`, eliminando variables globales y separando responsabilidades:
 
-Dado que `localStorage` únicamente almacena cadenas de texto (`string`), toda la lógica de persistencia se aisló en el módulo `persistence.js` bajo una única clave (`whatsapp-templates`):
-
-* **Guardado automático (`guardar()`):** Se ejecuta automáticamente al final de cada ciclo de `render()`. Utiliza `JSON.stringify(state.plantillas)` para serializar el arreglo de objetos a una cadena JSON y lo almacena mediante `localStorage.setItem()`. Cuando la lista queda vacía (`state.plantillas.length === 0`), ejecuta `localStorage.removeItem()` para mantener limpio el almacenamiento del navegador y actualiza el chip visual de estado (`Guardado ✓` / `Vacío`).
-* **Persistencia del filtro (`CLAVE_FILTRO`):** El término de búsqueda (`state.filtro`) se guarda directamente como texto plano con `setItem` y se restaura en el `<input id="buscador">` antes del primer `render()`.
-* **Carga inicial (`cargar()`):** Al abrir o recargar la página, lee el registro con `localStorage.getItem()`. Si no existe información previa, devuelve un arreglo vacío `[]` mediante operador ternario; si existe, reconstruye los datos con `JSON.parse()` y convierte nuevamente las fechas serializadas a instancias `new Date()` para conservar su formato legible.
+* **`js/models/Template.js`:** Define y exporta la clase `Template` con identificador único (`crypto.randomUUID()`) y marca temporal (`new Date()`).
+* **`js/state.js`:** Centraliza el estado de la aplicación (`state`), la normalización de múltiples hashtags, el cálculo puro de estadísticas (`contarPorHashtag`) y la derivación de vistas filtradas y ordenadas (`plantillasVisibles` con copia inmutable `[...plantillas].sort()`).
+* **`js/storage.js`:** Encapsula la persistencia en `localStorage` (`guardarEstado`, `cargarPlantillas`, `cargarFiltro`). Tanto la escritura (`setItem`) como la lectura (`getItem` + `JSON.parse`) están envueltas en bloques `try/catch` para proteger la app contra datos corruptos o límites de cuota del navegador.
+* **`js/ui.js`:** Gestiona el renderizado del DOM (`render`), estados vacíos diferenciados, delegación de eventos en el contenedor padre, el modal de confirmación reutilizable y el generador de mensajes.
+* **`js/app.js`:** Punto de entrada que inicializa la interfaz sincronizada con el almacenamiento local.
 
 ---
 
-## 🛡️ Por qué se usa `try/catch` al Parsear
-La función nativa `JSON.parse()` lanza un error de sintaxis (`SyntaxError`) que detiene la ejecución de JavaScript si recibe texto malformado o corrupto (por ejemplo, si el almacenamiento local fue alterado manualmente o quedó truncado):
+## 📋 Historias de Usuario Implementadas
 
-* Envolver `JSON.parse(guardado)` dentro de un bloque **`try/catch`** actúa como red de seguridad: si ocurre un fallo al deserializar, el bloque `catch` captura la excepción, registra una advertencia controlada con `console.warn()` y devuelve un arreglo vacío `[]`. Esto garantiza que la aplicación arranque limpia y totalmente operativa sin quedarse con la pantalla rota.
+* **HU1 — Modal de confirmación propio:** Ventana modal reutilizable (`accionPendiente`) antes de eliminar una plantilla o vaciar la colección completa.
+* **HU2 — Estados vacíos amigables:** Diferencia visualmente entre una colección vacía (*"Aún no tienes plantillas"*) y una búsqueda sin resultados (*"No se encontraron plantillas con ese filtro"*).
+* **HU3 — Modularización con ESM:** Separación limpia en `Template.js`, `state.js`, `storage.js`, `ui.js` y `app.js`.
+* **HU4 — Ordenamiento dinámico:** Selector para ordenar por fecha (*Más recientes* / *Más antiguas*) sin mutar el estado original.
+* **HU5 — Persistencia y sincronización automática:** Guardado automático en cada `render()` y restauración de plantillas y filtro tras recargar la página.
+
+### Historias Adicionales (Retos Implementados)
+* **HU Adicional 1 — Cierre de modal al hacer clic fuera:** Mejora de UX cerrando el cuadro de diálogo al pulsar sobre el overlay oscuro.
+* **HU Adicional 2 — Ordenamiento alfabético (`localeCompare`):** Tercera opción en el selector para ordenar títulos de la A a la Z respetando tildes y mayúsculas.
+* **HU Adicional 3 — Limpieza rápida de filtro (`✕`):** Botón contextual dentro del buscador para restablecer el filtro en un clic.
